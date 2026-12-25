@@ -1,0 +1,12 @@
+{
+  "name": "loanguard-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:ai": "python ai-service/main.py",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "seed": "npm --prefix backend run seed",
+    "test:e2e": "node samples/test_all_features.js"
+  }
+}

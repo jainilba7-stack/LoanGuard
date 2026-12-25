@@ -1,0 +1,16 @@
+====================================================================
+RESERVE BANK OF INDIA (RBI) - MASTER CIRCULAR ON FAIR PRACTICES CODE & RETAIL LOAN TRANSPARENCY (2026)
+Document ID: RBI/2025-26/FPC-104 | Applicability: All Scheduled Commercial Banks & NBFCs
+====================================================================
+
+[SECTION 1: FORECLOSURE & PRE-PAYMENT PENALTIES ON FLOATING-RATE LOANS]
+Rule 1.1 (Zero Foreclosure Charge Mandate): Banks and NBFCs shall NOT charge any foreclosure charges or pre-payment penalties on floating-rate term loans sanctioned to individual borrowers for purposes other than business (including Home Loans, Personal Loans, and Education Loans).
+Rule 1.2 (Fixed-Rate Loan Pre-payment Cap): For fixed-rate retail loans, pre-payment penalties must be explicitly disclosed in the Key Fact Statement (KFS) and shall not exceed 2.00% of the outstanding principal amount at the time of closure.
+
+[SECTION 2: KEY FACT STATEMENT (KFS) & FLAT-RATE BAN]
+Rule 2.1 (Mandatory KFS): Every retail borrower must be provided a standardized Key Fact Statement (KFS) prior to loan execution showing the exact Principal, Tenure, Reducing-Balance Interest Rate, Total Interest Payable, and all-inclusive Annual Percentage Rate (APR).
+Rule 2.2 (Ban on Disguised Flat Rates): Lenders are strictly prohibited from quoting "flat interest rates" in sanction letters without prominently displaying the equivalent annualized reducing-balance rate and exact monthly EMI computed on a reducing-balance basis.
+
+[SECTION 3: PROCESSING FEES & INSURANCE BUNDLING]
+Rule 3.1 (Reasonable Processing Fee Ceiling): For standard retail loans (Home, Auto, and Personal Loans), total upfront processing and administrative fees shall remain reasonable and generally not exceed 2.00% of the sanctioned loan amount (excluding applicable GST).
+Rule 3.2 (No Forced Insurance Bundling): Lenders shall NOT force or mandate borrowers to purchase credit-life insurance or third-party packages from the lender's partner insurer as a precondition for loan disbursement.

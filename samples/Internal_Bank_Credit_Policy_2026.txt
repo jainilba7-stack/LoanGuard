@@ -1,0 +1,8 @@
+====================================================================
+CONFIDENTIAL — INTERNAL BANK CREDIT UNDERWRITING & EXCEPTION POLICY (2026)
+Document Classification: ADMIN_ONLY (For Senior Credit Managers & Auditors Only)
+====================================================================
+
+Clause A-1 (CIBIL & FOIR Threshold): Retail home loans above INR 25,00,000 require a minimum CIBIL score of 750 and Fixed Obligation to Income Ratio (FOIR) strictly below 45%.
+Clause A-2 (Regional Branch Fee Waiver Authority): Zonal Credit Managers may approve a 50% processing fee waiver for salaried applicants employed with Category-A listed corporates.
+Clause A-3 (High-Risk Deviation Escalation): Any sanction letter containing a floating-rate foreclosure clause or processing fee above 2.00% must be rejected immediately by the Senior Auditor to avoid RBI ombudsman penalties.
