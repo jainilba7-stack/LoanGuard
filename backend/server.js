@@ -5,7 +5,7 @@ import connectDB from './src/config/db.js';
 import apiRoutes from './src/routes/api.js';
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173'||'https://loanguard1.netlify.app/', credentials: true }));
 app.use(express.json({ limit: '5mb' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'LoanGuard Backend' }));
 app.use('/api', apiRoutes);
