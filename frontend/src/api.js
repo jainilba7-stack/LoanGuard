@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
-const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || (isLocal ? 'http://localhost:5000/api' : '/api') });
+const api = axios.create({ isLocal ? 'http://localhost:5000/api' : 'https://loanguard-8fyr.onrender.com/api' });
 
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem('vg_token');
