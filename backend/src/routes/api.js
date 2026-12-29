@@ -1,11 +1,12 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import LoanAudit from '../models/LoanAudit.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
-import { uploadToCloudinary, callPythonAI, analyzeLoanWithAI, extractLoanWithAI, sendAuditEmail } from '../config/services.js';
+import { uploadToCloudinary, callPythonAI, analyzeLoanWithAI, extractLoanWithAI, sendAuditEmail, nodeChatFallback } from '../config/services.js';
 
 const router = express.Router();
 const signToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
@@ -70,6 +71,8 @@ router.post('/audits/extract', protect, upload.single('file'), async (req, res, 
   } catch (e) { next(e); }
 });
 
+const toNum = (v, d = 0) => { const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? n : d; };
+
 router.post('/audits', protect, upload.single('file'), async (req, res, next) => {
   try {
     const ex = req.body.autoExtract === 'true' && req.file ? await extractLoanWithAI(req.file) : {};
@@ -77,11 +80,11 @@ router.post('/audits', protect, upload.single('file'), async (req, res, next) =>
     const loanRefNumber = String(req.body.loanRefNumber || ex.loanRefNumber || '').trim().toUpperCase();
     const loanType = req.body.loanType || ex.loanType || 'Home Loan';
     const rateType = (req.body.rateType || ex.rateType || 'floating').toLowerCase() === 'fixed' ? 'fixed' : 'floating';
-    const principal = Number(req.body.principal ?? ex.principal ?? 0);
-    const interestRate = Number(req.body.interestRate ?? ex.interestRate ?? 0);
-    const tenureMonths = Number(req.body.tenureMonths ?? ex.tenureMonths ?? 0);
-    const statedEmi = Number(req.body.statedEmi ?? ex.statedEmi ?? 0);
-    const processingFee = Number(req.body.processingFee ?? ex.processingFee ?? 0);
+    const principal = toNum(req.body.principal ?? ex.principal);
+    const interestRate = toNum(req.body.interestRate ?? ex.interestRate);
+    const tenureMonths = toNum(req.body.tenureMonths ?? ex.tenureMonths);
+    const statedEmi = toNum(req.body.statedEmi ?? ex.statedEmi);
+    const processingFee = toNum(req.body.processingFee ?? ex.processingFee);
     const foreclosureClause = req.body.foreclosureClause || ex.foreclosureClause || '';
     if (!loanRefNumber || !principal || !tenureMonths) return res.status(400).json({ message: 'loanRefNumber, principal, and tenureMonths are required' });
 
@@ -124,7 +127,17 @@ router.put('/audits/:id/review', protect, authorize('admin'), async (req, res, n
 
 router.get('/policies/stats', protect, async (_req, res) => {
   try { res.json(await callPythonAI('/stats', {}, 6000)); }
-  catch { res.json({ totalChunks: 0, publicChunks: 0, adminOnlyChunks: 0, documents: [] }); }
+  catch {
+    try {
+      const col = mongoose.connection.db.collection('rbi_chunks');
+      const [publicChunks, adminOnlyChunks, documents] = await Promise.all([
+        col.countDocuments({ visibility: 'public' }),
+        col.countDocuments({ visibility: 'admin_only' }),
+        col.distinct('sourceFile'),
+      ]);
+      res.json({ totalChunks: publicChunks + adminOnlyChunks, publicChunks, adminOnlyChunks, documents });
+    } catch { res.json({ totalChunks: 0, publicChunks: 0, adminOnlyChunks: 0, documents: [] }); }
+  }
 });
 
 router.post('/ai/ingest', protect, authorize('admin'), upload.single('file'), async (req, res, next) => {
@@ -147,13 +160,29 @@ router.post('/ai/ingest-url', protect, authorize('admin'), async (req, res, next
 });
 
 router.post('/ai/chat', protect, async (req, res, next) => {
+  const { message = '', history = [], preferredLang = 'en-IN' } = req.body;
   try {
-    const { message, history = [], preferredLang = 'en-IN' } = req.body;
     res.json(await callPythonAI('/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, history: history.slice(-6), role: req.user.role, userId: String(req.user._id), preferredLang }),
     }, 30000));
-  } catch (e) { next(e); }
+  } catch {
+    try {
+      const flt = req.user.role === 'admin' ? {} : { user: req.user._id };
+      const allowed = req.user.role === 'admin' ? ['public', 'admin_only'] : ['public'];
+      const words = message.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+      const [audits, rawChunks] = await Promise.all([
+        LoanAudit.find(flt).sort({ createdAt: -1 }).limit(8).lean(),
+        mongoose.connection.db.collection('rbi_chunks').find({ visibility: { $in: allowed } }, { projection: { _id: 0, embedding: 0 } }).limit(50).toArray(),
+      ]);
+      const chunks = rawChunks.map((c) => {
+        const txt = String(c.text || '').toLowerCase();
+        const hits = words.reduce((acc, w) => acc + (txt.includes(w) ? 1 : 0), 0);
+        return { ...c, score: words.length ? Number((hits / words.length).toFixed(2)) : 0.5 };
+      }).sort((a, b) => b.score - a.score).slice(0, 3);
+      res.json(await nodeChatFallback({ message, history, audits, chunks, preferredLang }));
+    } catch (e) { next(e); }
+  }
 });
 
 export default router;

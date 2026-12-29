@@ -109,3 +109,20 @@ export async function sendAuditEmail(to, audit) {
     return true;
   } catch (err) { console.warn('Email skipped:', err.message); return false; }
 }
+
+const AUDIT_WORDS = /\b(emi|fee|processing|apr|foreclosure|prepayment|penalty|flat|trap|audit|risk|ketlu|kitna|charge|mange|fraud|galat|gadbad|violation|violations)\b/i;
+
+export async function nodeChatFallback({ message, history = [], audits = [], chunks = [], preferredLang = 'en-IN' }) {
+  const routeMode = AUDIT_WORDS.test(message) ? 'EMI & FEE AUDIT MODE' : 'POLICY RAG MODE';
+  const dbCtx = audits.map((r) => `${r.bankName} (${r.loanRefNumber}): Principal ₹${r.principal}, ${r.interestRate}% (${r.rateType}), Stated EMI ₹${r.statedEmi} vs True ₹${r.calculatedEmi}, Fee ₹${r.processingFee}, Risk ${r.riskLevel} (${r.riskScore}/100), Status ${r.status}, Flags: ${r.fraudFlags?.join(', ') || 'None'}.`).join('\n') || 'No loan audits yet.';
+  const polCtx = chunks.map((c) => `[${c.sourceFile} p.${c.page}]: ${c.text}`).join('\n\n') || 'No matching policy clauses found for your role.';
+  const citations = chunks.map((c) => ({ sourceFile: c.sourceFile, page: c.page, score: c.score || 0.75 }));
+  if (process.env.GOOGLE_API_KEY) {
+    try {
+      const prompt = `You are LoanGuard AI [${routeMode}]. Reply strictly in user's exact language/script (en-IN, gu-IN, hi-IN, Gujlish, or Hinglish). Never invent restricted admin_only policies absent from POLICY.\nHISTORY: ${JSON.stringify(history.slice(-6))}\nLIVE AUDITS:\n${dbCtx}\n\nPOLICY:\n${polCtx}\n\nQUESTION: ${message}\nReturn JSON {"reply":"...","detectedLanguage":"en-IN|gu-IN|hi-IN","confidence":0.9,"routeMode":"${routeMode}"}`;
+      const data = await geminiJson(prompt);
+      return { ...data, routeMode, citations };
+    } catch { /* fall through to deterministic reply */ }
+  }
+  return { reply: audits.length ? `Python AI service is currently unreachable, showing live audit summary:\n${dbCtx}` : 'Python AI service is currently unreachable. Please check AI_SERVICE_URL on Render.', detectedLanguage: preferredLang, confidence: 0.5, routeMode, citations };
+}

@@ -31,7 +31,8 @@ export default function DashboardPage({ user }) {
     try {
       const fd = new FormData(); fd.append('file', f);
       const { data: d } = await api.post('/audits/extract', fd);
-      setForm({ bankName: d.bankName || '', loanRefNumber: d.loanRefNumber || '', loanType: d.loanType || 'Home Loan', rateType: d.rateType === 'fixed' ? 'fixed' : 'floating', principal: d.principal || '', interestRate: d.interestRate || '', tenureMonths: d.tenureMonths || '', statedEmi: d.statedEmi || '', processingFee: d.processingFee || '', foreclosureClause: d.foreclosureClause || '' });
+      const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? n : ''; };
+      setForm({ bankName: d.bankName || '', loanRefNumber: d.loanRefNumber || '', loanType: d.loanType || 'Home Loan', rateType: /fixed/i.test(d.rateType || '') ? 'fixed' : 'floating', principal: num(d.principal), interestRate: num(d.interestRate), tenureMonths: num(d.tenureMonths), statedEmi: num(d.statedEmi), processingFee: num(d.processingFee), foreclosureClause: d.foreclosureClause || '' });
       setMsg('Auto-extracted loan terms. Review and click Run Compliance Audit.');
     } catch (err) { setError(err.response?.data?.message || 'Auto-extract failed'); }
     finally { setExtracting(false); }

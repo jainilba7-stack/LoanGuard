@@ -5,7 +5,11 @@ import connectDB from './src/config/db.js';
 import apiRoutes from './src/routes/api.js';
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' || 'https://loanguard1.netlify.app/', credentials: true }));
+const allowed = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim().replace(/\/$/, ''));
+app.use(cors({
+  origin: (origin, cb) => (!origin || allowed.includes(origin) || /\.netlify\.app$/.test(origin) || /localhost|127\.0\.0\.1/.test(origin)) ? cb(null, true) : cb(new Error('CORS blocked')),
+  credentials: true,
+}));
 app.use(express.json({ limit: '5mb' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'LoanGuard Backend' }));
 app.use('/api', apiRoutes);
