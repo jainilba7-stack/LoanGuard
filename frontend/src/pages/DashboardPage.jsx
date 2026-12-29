@@ -93,6 +93,8 @@ export default function DashboardPage({ user }) {
           <button disabled={busy} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">{busy ? 'Auditing...' : 'Run Compliance Audit'}</button>
         </div>
         <input className={`w-full ${INP}`} placeholder="Foreclosure / Pre-payment Clause" value={form.foreclosureClause} onChange={(e) => setForm({ ...form, foreclosureClause: e.target.value })} />
+        {error && <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-300">{error}</div>}
+        {msg && <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">{msg}</div>}
       </form>
 
       <div className="space-y-4">

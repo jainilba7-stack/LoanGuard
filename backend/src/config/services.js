@@ -9,9 +9,12 @@ const GEMINI_MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 export const uploadToCloudinary = (buffer, filename = 'doc') =>
   new Promise((resolve) => {
     if (!buffer || !process.env.CLOUDINARY_CLOUD_NAME) return resolve('');
+    let done = false;
+    const finish = (url) => { if (!done) { done = true; clearTimeout(t); resolve(url); } };
+    const t = setTimeout(() => finish(''), 8000);
     cloudinary.uploader.upload_stream(
       { folder: 'loanguard', resource_type: 'auto', public_id: `${Date.now()}_${filename.replace(/[^\w.-]/g, '_')}` },
-      (err, res) => resolve(err ? '' : res?.secure_url || '')
+      (err, res) => finish(err ? '' : res?.secure_url || '')
     ).end(buffer);
   });
 
@@ -61,7 +64,7 @@ const geminiJson = async (prompt) => {
 };
 
 export async function analyzeLoanWithAI(payload) {
-  try { return await callPythonAI('/audit-loan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); }
+  try { return await callPythonAI('/audit-loan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }, 12000); }
   catch {
     if (process.env.GOOGLE_API_KEY) {
       try { return { ...ruleFallbackAudit(payload), ...(await geminiJson(`Audit as JSON {"riskScore":0-100,"riskLevel":"LOW|MEDIUM|HIGH","aiExplanation":"..."}. Data: ${JSON.stringify(payload)}`)), citations: [] }; }
